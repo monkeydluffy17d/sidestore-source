@@ -84,6 +84,8 @@ jobs:
         id: strip_ipa
         env:
           YT_DOWNLOAD_URL: ${{ steps.ytkace.outputs.downloadURL }}
+          YT_VERSION: ${{ steps.ytkace.outputs.youtubeVersion }}
+          YT_TAG: ${{ steps.ytkace.outputs.tweakVersion }}
         run: |
           set -e
 
@@ -106,6 +108,16 @@ jobs:
             echo "Error: some .appex bundles still exist"
             exit 1
           fi
+
+          # Write the same version the source advertises into the app's Info.plist,
+          # so the installed app matches the source and no update shows forever.
+          IFS=. read -r TW_MAJ TW_MIN TW_PATCH <<< "${YT_TAG#v}"
+          TWEAK_BUILD=$((TW_MAJ * 10000 + TW_MIN * 100 + TW_PATCH))
+          YVER="${YT_VERSION}.${TWEAK_BUILD}"
+          echo "Setting app version to $YVER"
+          for PLIST in ipa_extracted/Payload/*.app/Info.plist; do
+            python3 -c "import plistlib,sys; p=sys.argv[1]; v=sys.argv[2]; d=plistlib.load(open(p,'rb')); d['CFBundleShortVersionString']=v; d['CFBundleVersion']=v; plistlib.dump(d, open(p,'wb'))" "$PLIST" "$YVER"
+          done
 
           echo "Repackaging..."
           cd ipa_extracted
