@@ -206,10 +206,16 @@ jobs:
           # Pass notes as JSON via env var, never interpolated into the script
           NOTES_JSON=$(printf '%s' "$YT_NOTES" | jq -Rs .)
 
+          # Numeric build suffix from the tweak tag (v1.3.2 -> 10302), no hyphen,
+          # so SideStore never sorts it below the installed YouTube version.
+          IFS=. read -r TW_MAJ TW_MIN TW_PATCH <<< "${YT_TAG#v}"
+          TWEAK_BUILD=$((TW_MAJ * 10000 + TW_MIN * 100 + TW_PATCH))
+          YVER="${YT_VERSION}.${TWEAK_BUILD}"
+
           APPS=$(jq -n \
             --arg ybid "com.google.ios.youtube" \
             --arg ydev "itzzace" \
-            --arg yver "${YT_VERSION}-${YT_TAG#v}" \
+            --arg yver "$YVER" \
             --arg ydate "$YDATE_FMT" \
             --arg yurl "$YURL" \
             --arg ydesc $'An enhanced YouTube client featuring background playback, ad-blocking, and custom overlay options.\n\n**Note:** This version has embedded extensions removed to save App IDs on free accounts.\n\n✨ Full Changelog & Release History:\nhttps://github.com/itzzace/ytkace/releases' \
